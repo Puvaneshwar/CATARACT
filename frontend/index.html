@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Automated Cataract Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <h1>Automated Cataract Detection System</h1>
+
+    <!-- Image upload -->
+    <input type="file" id="imageInput" accept="image/*">
+    <br><br>
+
+    <!-- Image preview -->
+    <img id="preview" width="300" style="display:none;">
+    <br><br>
+
+    <!-- Predict button -->
+    <button onclick="sendImage()">Predict</button>
+
+    <br><br>
+
+    <!-- Result -->
+    <p id="result">Prediction will appear here</p>
+
+    <script>
+        const input = document.getElementById("imageInput");
+        const preview = document.getElementById("preview");
+        const resultText = document.getElementById("result");
+
+        // Show image preview
+        input.addEventListener("change", function () {
+            const file = input.files[0];
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = "block";
+                resultText.innerText = "Prediction will appear here";
+            }
+        });
+
+        // Send image to backend
+        async function sendImage() {
+            const file = input.files[0];
+            if (!file) {
+                alert("Please select an image first");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            resultText.innerText = "Predicting...";
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                resultText.innerText = "Result: " + data.result;
+            } catch (error) {
+                resultText.innerText = "Error connecting to server";
+            }
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Cataract Screening</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Cataract AI Screening</h1>
+            <p>Preliminary Assessment Tool</p>
+        </header>
+
+        <!-- Step Indicators -->
+        <div class="step-indicator">
+            <div class="step-dot active" id="dot1">1</div>
+            <div class="step-dot" id="dot2">2</div>
+            <div class="step-dot" id="dot3">3</div>
+        </div>
+
+        <!-- STEP 1: UPLOAD -->
+        <div id="step1" class="step-content active">
+            <h2>Upload Scan</h2>
+            <p class="step-desc">Please upload a clear, close-up photo of the eye. Good lighting is essential for
+                accurate results.</p>
+
+            <div class="upload-area" id="dropZone">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">Drag & Drop or Click to Upload</div>
+                <div class="upload-hint">Supported formats: JPG, PNG</div>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+            </div>
+
+            <div id="preview-container">
+                <img id="preview" src="" alt="Eye Preview">
+                <br>
+                <button class="btn-outline" onclick="resetUpload()"
+                    style="width: auto; margin-top: 10px; font-size: 0.8rem;">Change Image</button>
+            </div>
+
+            <button class="btn-primary" id="nextBtn1" onclick="goToStep(2)" style="margin-top: 25px;" disabled>Next
+                Step</button>
+        </div>
+
+        <!-- STEP 2: SYMPTOMS -->
+        <div id="step2" class="step-content">
+            <h2>Symptom Check</h2>
+            <p class="step-desc">Please answer a few questions about your vision to help improve the assessment
+                accuracy.</p>
+
+            <div class="symptom-card">
+                <span class="symptom-label">1. Is your vision blurry or cloudy?</span>
+                <div class="btn-group">
+                    <button class="choice-btn" onclick="setSymptom('blurred_vision', 'yes', this)">Yes</button>
+                    <button class="choice-btn" onclick="setSymptom('blurred_vision', 'no', this)">No</button>
+                </div>
+            </div>
+
+            <div class="symptom-card">
+                <span class="symptom-label">2. Do you see halos around lights?</span>
+                <div class="btn-group">
+                    <button class="choice-btn" onclick="setSymptom('glare', 'yes', this)">Yes</button>
+                    <button class="choice-btn" onclick="setSymptom('glare', 'no', this)">No</button>
+                </div>
+            </div>
+
+            <div class="symptom-card">
+                <span class="symptom-label">3. Are your eyes sensitive to bright light?</span>
+                <div class="btn-group">
+                    <button class="choice-btn" onclick="setSymptom('sensitivity', 'yes', this)">Yes</button>
+                    <button class="choice-btn" onclick="setSymptom('sensitivity', 'no', this)">No</button>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="analyzeBtn" onclick="analyze()" style="margin-top: 20px;">Analyze
+                Scan</button>
+            <button class="btn-outline" onclick="goToStep(1)">Back</button>
+        </div>
+
+        <!-- STEP 3: RESULTS -->
+        <div id="step3" class="step-content">
+            <h2>Assessment Result</h2>
+
+            <div id="loading" class="hidden" style="text-align: center; padding: 40px;">
+                <div style="font-size: 2rem; margin-bottom: 10px;">⏳</div>
+                <p>Analyzing image patterns...</p>
+            </div>
+
+            <div id="resultContent" class="hidden">
+                <div class="result-box">
+                    <!-- Image Quality Feedback -->
+                    <span id="qualityBadge" class="quality-badge">Checking Quality...</span>
+
+                    <div class="risk-header">
+                        <h3 id="riskTitle" class="risk-title">--</h3>
+                        <p id="riskAction" class="risk-subtitle">--</p>
+                    </div>
+
+                    <!-- AI Confidence Meter -->
+                    <div class="confidence-container">
+                        <div class="confidence-label">
+                            <span>AI Confidence Score</span>
+                            <span id="confValue">0%</span>
+                        </div>
+                        <div class="meter-bg">
+                            <div id="meterFill" class="meter-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Side-by-Side Visual Explanation -->
+                    <div class="visual-comparison">
+                        <div class="vc-item">
+                            <img id="resPreview" src="" alt="Original Scan">
+                            <span class="vc-label">Original Scan</span>
+                        </div>
+                        <div class="vc-item">
+                            <img id="gradcamImg" src="" alt="AI Heatmap">
+                            <span class="vc-label">AI Attention Map (Opacities)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Doctor-Style Recommendation -->
+                <div class="recommendation-card">
+                    <div class="rec-title">
+                        <span>🩺</span> Recommended Action
+                    </div>
+                    <p class="rec-text" id="recText">Please consult an ophthalmologist for further evaluation.</p>
+                </div>
+
+                <div class="disclaimer">
+                    <strong>Disclaimer:</strong> This tool utilizes Artificial Intelligence for preliminary screening.
+                    It is <u>not</u> a replacement for professional medical advice, diagnosis, or treatment. Results may
+                    be inaccurate. Always consult a qualified eye care professional.
+                </div>
+
+                <button class="btn-primary" onclick="location.reload()">Start New Screening</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // State
+        let currentStep = 1;
+        let symptoms = { blurred_vision: null, glare: null, sensitivity: null };
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+
+        // Drag & Drop
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                fileInput.files = files;
+                handleFiles(files[0]);
+            }
+        }
+
+        fileInput.addEventListener('change', function () {
+            if (this.files.length) handleFiles(this.files[0]);
+        });
+
+        function handleFiles(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload an image file.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('preview').src = e.target.result;
+                document.getElementById('resPreview').src = e.target.result; // Set result preview too
+                document.getElementById('preview-container').style.display = 'block';
+                document.getElementById('dropZone').style.display = 'none';
+                document.getElementById('nextBtn1').disabled = false;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function resetUpload() {
+            fileInput.value = '';
+            document.getElementById('preview-container').style.display = 'none';
+            document.getElementById('dropZone').style.display = 'block';
+            document.getElementById('nextBtn1').disabled = true;
+        }
+
+        // Navigation
+        function goToStep(step) {
+            if (step === 3 && (symptoms.blurred_vision === null || symptoms.glare === null || symptoms.sensitivity === null)) {
+                alert("Please answer all symptom questions.");
+                return;
+            }
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+
+            for (let i = 1; i <= 3; i++) {
+                const dot = document.getElementById('dot' + i);
+                if (i < step) {
+                    dot.classList.add('completed'); dot.classList.remove('active'); dot.innerHTML = '✓';
+                } else if (i === step) {
+                    dot.classList.add('active'); dot.classList.remove('completed'); dot.innerHTML = i;
+                } else {
+                    dot.classList.remove('active', 'completed'); dot.innerHTML = i;
+                }
+            }
+            currentStep = step;
+        }
+
+        function setSymptom(key, value, btn) {
+            symptoms[key] = value;
+            const parent = btn.parentElement;
+            parent.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        }
+
+        async function analyze() {
+            goToStep(3);
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultContent').classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            Object.keys(symptoms).forEach(k => formData.append(k, symptoms[k]));
+
+            try {
+                const res = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (res.ok) {
+                    document.getElementById('resultContent').classList.remove('hidden');
+
+                    // 1. Image Quality
+                    const qBadge = document.getElementById('qualityBadge');
+                    qBadge.innerText = data.quality_status || "Quality Check Passed";
+                    qBadge.className = 'quality-badge ' + (data.quality_color === 'green' ? 'good' : 'low');
+
+                    // 2. Risk Title & Style
+                    const rTitle = document.getElementById('riskTitle');
+                    rTitle.innerText = data.result;
+                    rTitle.className = 'risk-title';
+                    if (data.result.includes('High')) rTitle.classList.add('risk-high');
+                    else if (data.result.includes('Moderate')) rTitle.classList.add('risk-mod');
+                    else rTitle.classList.add('risk-low');
+
+                    document.getElementById('riskAction').innerText = data.action;
+
+                    // 3. Confidence Meter
+                    document.getElementById('confValue').innerText = data.confidence;
+                    const meterFill = document.getElementById('meterFill');
+                    meterFill.style.width = data.confidence;
+
+                    // Set meter color based on risk/confidence
+                    if (data.result.includes('High')) meterFill.style.backgroundColor = '#dc3545'; // Red
+                    else if (data.result.includes('Moderate')) meterFill.style.backgroundColor = '#fd7e14'; // Orange
+                    else meterFill.style.backgroundColor = '#28a745'; // Green
+
+                    // 4. Visuals
+                    document.getElementById('gradcamImg').src = data.heatmap + '?t=' + new Date().getTime();
+
+                    // 5. Recommended Action Text
+                    const recText = document.getElementById('recText');
+                    if (data.result.includes('High')) {
+                        recText.innerText = "The analysis suggests a high probability of cataract. We strongly recommend scheduling a comprehensive eye examination with an ophthalmologist as soon as possible.";
+                    } else if (data.result.includes('Moderate')) {
+                        recText.innerText = "There are indications of possible eye issues. It is advisable to visit an eye care professional for a check-up to monitor your eye health.";
+                    } else {
+                        recText.innerText = "The screening did not detect significant signs of cataract. However, regular eye check-ups are essential for maintaining good vision.";
+                    }
+
+                } else {
+                    alert(data.error || "Analysis failed.");
+                    location.reload();
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Connection Error. Please check the server.");
+            }
+        }
+    </script>
+</body>
+
+</html>
