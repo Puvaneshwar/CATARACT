@@ -25,6 +25,7 @@ snapshots/
 reports/
 doc/
 models/cache/
+models/
 backend/scans.db*
 backend/test_rect.jpg
 backend/static/diag_*.jpg
@@ -32,6 +33,13 @@ backend/static/test_*.jpg
 backend/static/cropped.jpg
 backend/static/warmup.jpg
 dataset_*.csv
+calibration.json
+metrics.json
+phase0_*.json
+phase0_out.txt
+phase1_results.json
+phase2_thresholds.json
+splits.json
 demo.mp4
 gradcam_output.jpg
 
