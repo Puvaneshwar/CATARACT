@@ -1,17 +1,45 @@
 # Dataset
 dataset/
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
+# Python & Virtual Environments
+.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Temporary & Diagnostic
+scratch/
+*.h5.bak
+*.bak
+dataset_cropped/
+wild_samples/
+backups/
+snapshots/
+reports/
+doc/
+models/cache/
+backend/scans.db*
+backend/test_rect.jpg
+backend/static/diag_*.jpg
+backend/static/test_*.jpg
+backend/static/cropped.jpg
+backend/static/warmup.jpg
+dataset_*.csv
+demo.mp4
+gradcam_output.jpg
+
+# Static generated scan files
+backend/static/scan_*.jpg
+backend/static/gradcam_*.jpg
+backend/static/original_*.jpg
+backend/static/profile_*.jpg
 
 # Environment Variables
 .env
